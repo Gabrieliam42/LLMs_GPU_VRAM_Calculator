@@ -3,7 +3,7 @@
 
 import tkinter as tk
 from decimal import Decimal, InvalidOperation
-from tkinter import ttk
+from tkinter import font, ttk
 
 from vram_estimates import BIT_CONFIGS, MODEL_SIZES, iter_vram_estimates
 
@@ -67,8 +67,8 @@ def configure_styles(root):
         padding=(8, 7),
     )
     style.map("Treeview.Heading", background=[("active", HEADER)])
-    style.configure("Vertical.TScrollbar", background=HEADER, arrowcolor=TEXT)
-    style.map("Vertical.TScrollbar", background=[("active", BORDER)])
+    style.configure("TScrollbar", background=HEADER, arrowcolor=TEXT)
+    style.map("TScrollbar", background=[("active", BORDER)])
 
 
 def format_estimate(estimate, memory_budget):
@@ -86,7 +86,7 @@ def format_estimate(estimate, memory_budget):
         return "--"
 
     ram_label = "<0.01" if ram_needed < Decimal("0.01") else f"{ram_needed:.2f}"
-    return f"{total} ({ram_label} RAM)"
+    return f"{total} ({vram:g}VRAM+{ram_label}RAM)"
 
 
 def build_app(root):
@@ -126,26 +126,30 @@ def build_app(root):
     results.columnconfigure(0, weight=1)
     results.rowconfigure(0, weight=1)
 
-    columns = ("size", *(f"q{bits}" for bits in BIT_CONFIGS))
+    estimate_columns = tuple(f"q{bits}" for bits in BIT_CONFIGS)
+    columns = ("size", *estimate_columns)
     table = ttk.Treeview(results, columns=columns, show="headings", selectmode="browse")
+    cell_font = font.Font(root=root, font=ttk.Style(root).lookup("Treeview", "font"))
     table.heading("size", text="Parameters", anchor="w")
     table.column("size", anchor="w", minwidth=108, width=120, stretch=False)
-    for bits, column in zip(BIT_CONFIGS, columns[1:], strict=True):
+    for bits, column in zip(BIT_CONFIGS, estimate_columns, strict=True):
         table.heading(column, text=f"{bits}-bit (GiB)", anchor="e")
         table.column(column, anchor="e", minwidth=136, width=160)
     table.tag_configure("alternate", background=HEADER)
     table.grid(row=0, column=0, sticky="nsew")
 
-    scrollbar = ttk.Scrollbar(results, orient="vertical", command=table.yview)
-    scrollbar.grid(row=0, column=1, sticky="ns")
-    table.configure(yscrollcommand=scrollbar.set)
+    vertical_scroll = ttk.Scrollbar(results, orient="vertical", command=table.yview)
+    vertical_scroll.grid(row=0, column=1, sticky="ns")
+    horizontal_scroll = ttk.Scrollbar(results, orient="horizontal", command=table.xview)
+    horizontal_scroll.grid(row=1, column=0, sticky="ew")
+    table.configure(yscrollcommand=vertical_scroll.set, xscrollcommand=horizontal_scroll.set)
 
     status = ttk.Label(frame)
     status.grid(row=4, column=0, sticky="w", pady=(8, 0))
 
     ttk.Label(
         frame,
-        text="Estimates include 15% overhead. Parentheses show RAM needed beyond VRAM. "
+        text="Estimates include 15% overhead. Parentheses show your VRAM plus the RAM needed. "
         "-- exceeds the combined budget. Actual usage depends on the backend, "
         "quantization, and context.",
         style="Note.TLabel",
@@ -157,6 +161,7 @@ def build_app(root):
         table.delete(*table.get_children())
         filter_fits = memory_budget is not None and fits_only.get()
         shown = 0
+        minimum_width = 136
         for size, estimates in iter_vram_estimates():
             values = tuple(
                 format_estimate(estimate, memory_budget)
@@ -164,10 +169,15 @@ def build_app(root):
             )
             if filter_fits and all(value == "--" for value in values):
                 continue
+            minimum_width = max(
+                minimum_width, max(cell_font.measure(value) for value in values) + 12
+            )
             tag = "alternate" if shown % 2 else ""
             table.insert("", "end", values=(size, *values), tags=(tag,) if tag else ())
             shown += 1
 
+        for column in estimate_columns:
+            table.column(column, minwidth=minimum_width, width=max(160, minimum_width))
         table.yview_moveto(scroll_position)
         if memory_budget is None:
             message = f"Showing {shown} sizes from {preset_range}."

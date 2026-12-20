@@ -8,11 +8,13 @@ Download [LLMs_GPU_VRAM_Calculator.exe](https://github.com/Gabrieliam42/LLMs_GPU
 
 1. Enter your **Available GPU VRAM (GiB)**.
 2. Enter the system RAM you can dedicate to the model in **Available RAM Offload (GiB)**. Leave it blank or enter `0` for a GPU-only estimate.
-3. Select **Check Models**. The table shows a value only when that precision fits your combined VRAM and RAM budget. The number in parentheses is the estimated RAM needed beyond your VRAM.
+3. Select **Check Models**. The table shows a value only when that precision fits your combined VRAM and RAM budget. When an estimate uses RAM, parentheses show your entered VRAM and the additional RAM needed.
 
 A dash (`--`) means that precision exceeds your budget. All model sizes stay in the table by default. Select **Hide sizes with no fits** to hide rows containing only dashes.
 
 ![Calculator showing 12 GiB VRAM and 32 GiB RAM for offload](docs/calculator.png)
+
+With 12 GiB VRAM and 32 GiB RAM available, the 20B row at 16-bit shows `42.84 (12VRAM+30.84RAM)`.
 
 ### Example with 72 GiB VRAM and 128 GiB RAM
 
@@ -20,8 +22,8 @@ The combined budget is 200 GiB. A 320B model at 4-bit estimates 171.36 GiB total
 
 | Model size | 4-bit (GiB) | 8-bit (GiB) | 16-bit (GiB) |
 | --- | ---: | ---: | ---: |
-| 125B | 66.94 | 133.88 (61.88 RAM) | -- |
-| 320B | 171.36 (99.36 RAM) | -- | -- |
+| 125B | 66.94 | 133.88 (72VRAM+61.88RAM) | -- |
+| 320B | 171.36 (72VRAM+99.36RAM) | -- | -- |
 | 397B | -- | -- | -- |
 
 ## Run from source
