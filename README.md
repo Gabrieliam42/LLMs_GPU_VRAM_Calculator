@@ -1,61 +1,45 @@
-## LLMs GPU VRAM Requirements Calculator
+# LLMs GPU VRAM Requirements Calculator
 
-##### The algorithm calculates which LLMs (Large Language Models) parameters sizes and quantized versions that fit the user's specified GPU VRAM amount.
-##### You can use the compiled version on Windows: `LLMs_GPU_VRAM_Calculator.exe`
+Estimate memory for 61 model-size presets from 6B to 397B at 4, 8, and 16 bits.
 
+## Windows app
 
-##### This script has been tested on the Windows environment.
+Download [LLMs_GPU_VRAM_Calculator.exe](https://github.com/Gabrieliam42/LLMs_GPU_VRAM_Calculator/releases/download/1.0.0/LLMs_GPU_VRAM_Calculator.exe) and open it.
 
-The script version `LLMs_GPU_VRAM_Calculator-CLI.py` is the command line interface version.
+1. Enter your **Available GPU VRAM (GiB)**.
+2. Enter the system RAM you can dedicate to the model in **Available RAM Offload (GiB)**. Leave it blank or enter `0` for a GPU-only estimate.
+3. Select **Check Models**. The table shows a value only when that precision fits your combined VRAM and RAM budget. The number in parentheses is the estimated RAM needed beyond your VRAM.
 
+A dash (`--`) means that precision exceeds your budget. All model sizes stay in the table by default. Select **Hide sizes with no fits** to hide rows containing only dashes.
 
-##### Requirements:
+![Calculator showing 12 GiB VRAM and 32 GiB RAM for offload](docs/calculator.png)
 
-- `pandas`
-- `tk` (tkinter)
+### Example with 72 GiB VRAM and 128 GiB RAM
 
+The combined budget is 200 GiB. A 320B model at 4-bit estimates 171.36 GiB total, including 99.36 GiB in system RAM. A 397B model at 4-bit estimates 212.60 GiB, so its cell shows a dash.
 
-![MasterHead](https://i.imgur.com/GyT2EXf.png)
+| Model size | 4-bit (GiB) | 8-bit (GiB) | 16-bit (GiB) |
+| --- | ---: | ---: | ---: |
+| 125B | 66.94 | 133.88 (61.88 RAM) | -- |
+| 320B | 171.36 (99.36 RAM) | -- | -- |
+| 397B | -- | -- | -- |
 
-- In the image above you can see that the user inserts 24 in the input (for 24 GPU VRAM) and the script calculated the LLMs versions that are Ok for it for each parameter size LLM.
-- For example for a 13B (13 Billion parameters) LLM only the 4-bit (q4) and 8-bit(q8) fit that VRAM amount, the 16-bit and the 32-bit are too large. for the 13B LLM you would need a GPU that has: at least 6.96GB free VRAM for a 4-bit version of the model, OR at least 13.93GB VRAM for a 8-bit version of the model. (It would need 27.84GB free VRAM for a 16-bit version of the LLM model(FP16), so 24GB is clearly not enough.)
-- For a 4B (4 Billion parameters) LLM you would need a GPU that has: at least 2.14GB VRAM for running the 4-bit version of the model, OR at least 4.29GB VRAM for a 8-bit version of the model, OR at least 8.57GB VRAM for a 16-bit version of the model(FP16), OR at least 17.13GB VRAM for a full 32-bit version of the model(FP32).
+## Run from source
 
+From the project folder, run `python .\LLMs_GPU_VRAM_Calculator.py` to open the GUI. Tkinter must be available in the Python environment.
 
+Run `python .\LLMs_GPU_VRAM_Calculator-CLI.py` to print the full estimate table without budget filtering. The CLI requires pandas, listed in `requirements.txt`.
 
-VRAM Requirements for Different Precisions
+## How the estimate works
 
+The calculator multiplies the total parameter count by bits per parameter and divides by eight. It converts the result to GiB (1 GiB = 1,073,741,824 bytes), rounds to two decimals, and adds 15% overhead. These are uniform bit-width estimates. Actual memory depends on quantization, context and KV cache, runtime buffers, and which weights the backend can place in RAM. [llama.cpp offload settings](https://github.com/ggml-org/llama.cpp/blob/master/tools/cli/README.md)
 
-When using different precision levels, the memory required per parameter varies as follows:
+## Model counts
 
-* FP32 (32-bit floating point): 4 bytes per parameter
-* FP16 (16-bit floating point): 2 bytes per parameter
-* 8-bit precision: 1 byte per parameter
-* 4-bit precision: 0.5 bytes per parameter
+- Published sizes include 36B for Hermes 4.3, 60B for the Comet GGUF, 118B for Laguna S, 123B for Devstral 2, 284B for the DeepSeek V4 Flash GGUF, 320B for GLM-5.3-Flash, and 397B for Ornith. [Hermes](https://huggingface.co/NousResearch/Hermes-4.3-36B) [Comet GGUF](https://huggingface.co/Felladrin/gguf-Q8_0-Comet-60B-A12B) [Laguna](https://huggingface.co/poolside/Laguna-S-2.1) [Devstral](https://huggingface.co/mistralai/Devstral-2-123B-Instruct-2512) [DeepSeek GGUF](https://huggingface.co/unsloth/DeepSeek-V4-Flash-0731-GGUF) [GLM](https://huggingface.co/zai-org/GLM-5.3-Flash) [Ornith](https://huggingface.co/ornith-ai/Ornith-1.5-397B)
+- The published counts for Inkling 2 Mini and the two gpt-oss models are 26.4B, 20.91B, and 116.83B. [Inkling model card](https://huggingface.co/thinkingmachines/Inkling-2-Mini#parameters) [gpt-oss architecture](https://deploymentsafety.openai.com/gpt-oss/architecture)
+- Qwen4 35B and Qwen3.8 Flash-Next 125B have about 57B and 180B language-model parameters when including n-gram embeddings and MTP. The listed GGUF repositories report 56B and 177B. [Qwen4 model card](https://huggingface.co/Qwen/Qwen4-35B-A3B) [Qwen4 GGUF](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) [Flash-Next model card](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) [Flash-Next GGUF](https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF)
 
+**Script Developer:** Gabriel Mihai Sandu
 
-Overhead Factor:
-Additionally, a 1.15x overhead factor is applied to account for extra memory usage, meaning the final memory requirement is calculated by multiplying by 1.15.
-
-
-
-
-
-
-
-<br><br>
-
-
-
-
-
-<br><br>
-
-
-
-[Download Latest Release (v1.0.0)](https://github.com/Gabrieliam42/LLMs_GPU_VRAM_Calculator/releases/tag/1.0.0)
-
-**Script Developer:** Gabriel Mihai Sandu  
-**GitHub Profile:** [https://github.com/Gabrieliam42](https://github.com/Gabrieliam42)
-
-
+**GitHub Profile:** [Gabrieliam42](https://github.com/Gabrieliam42)
