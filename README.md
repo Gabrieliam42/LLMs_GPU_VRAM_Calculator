@@ -12,7 +12,7 @@ Download [LLMs_GPU_VRAM_Calculator.exe](https://github.com/Gabrieliam42/LLMs_GPU
 
 A dash (`--`) means that precision exceeds your budget. All model sizes stay in the table by default. Select **Hide sizes with no fits** to hide rows containing only dashes.
 
-![Calculator showing 12 GiB VRAM and 32 GiB RAM for offload](docs/calculator.png)
+![Calculator showing the VRAM and RAM split for a 20B model](docs/calculator-vram-ram-split.png)
 
 With 12 GiB VRAM and 32 GiB RAM available, the 20B row at 16-bit shows `42.84 (12VRAM+30.84RAM)`.
 
